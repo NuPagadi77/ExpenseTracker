@@ -1,5 +1,11 @@
 namespace ExpenseTracker;
 
+public enum Buchungsart
+{
+    Einnahme,
+    Ausgabe
+}
+
 public class Buchung
 {
     public decimal Betrag { get; private set; }
@@ -7,12 +13,6 @@ public class Buchung
     public Buchungsart Art { get; private set; }
     public string? Kategorie { get; private set; }
     public string? Beschreibung { get; private set; }
-
-    public enum Buchungsart
-    {
-        Einnahme,
-        Ausgabe
-    }
 
     public Buchung(decimal betrag, Buchungsart art, string? kategorie, string? beschreibung)
     {
