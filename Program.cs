@@ -18,43 +18,30 @@ class Program
                 case 1:
                     Console.WriteLine("Buchung wird erfasst: ");
 
-                    decimal betrag = ReadPositiveDecimal("Betrag eingeben: ");
-
-                    Console.Write("Buchungsart (Einnahme/Ausgabe): ");
-                    string? artInput = Console.ReadLine()?.Trim().ToLowerInvariant();
-
-                    if (TryParseBuchungsart(artInput, out Buchung.Buchungsart art))
+                    Buchung buchung = CreateBuchung();
+                    if (buchung is null)
                     {
-                        string kategorie = ReadRequired("Kategorie eingeben: ");
-                        string beschreibung = ReadRequired("Beschreibung eingeben: ");
+                        Console.ReadLine();
+                        break;
+                    }
 
-                        Buchung buchung = new(betrag, art, kategorie, beschreibung);
-                        if (art == Buchung.Buchungsart.Einnahme)
-                        {
-                            bankAccount.MakeDeposit(buchung);
-                            buchungen.Add(buchung);
-                            Console.WriteLine($"Buchung {buchung.Betrag:C} wurde erfasst");
-                            Console.Write("Aktueller Kontostand: ");
-                            bankAccount.PrintBalance();
-                        }
-                        else if (art == Buchung.Buchungsart.Ausgabe)
-                        {
-                            if (bankAccount.MakeWithdrawal(buchung))
-                            {
-                                buchungen.Add(buchung);
-                                Console.WriteLine($"Buchung {buchung.Betrag:C} wurde erfasst");
-                                Console.Write("Aktueller Kontostand: ");
-                                bankAccount.PrintBalance();
-                            }
-                            else
-                            {
-                                Console.WriteLine("Auszahlung nicht möglich. Unzureichender Saldo!");
-                            }
-                        }
+                    if (buchung.Art == Buchungsart.Einnahme)
+                    {
+                        bankAccount.MakeDeposit(buchung);
+                        buchungen.Add(buchung);
+                        ShowBookingSuccess(buchung, bankAccount);
                     }
                     else
                     {
-                        Console.WriteLine("Ungültige Art - erwartet: Einnahme oder Ausgabe");
+                        if (bankAccount.MakeWithdrawal(buchung))
+                        {
+                            buchungen.Add(buchung);
+                            ShowBookingSuccess(buchung, bankAccount);
+                        }
+                        else
+                        {
+                            ShowInsufficientBalance();
+                        }
                     }
 
                     Console.ReadLine();
@@ -65,7 +52,6 @@ class Program
                     {
                         Console.WriteLine("Keine Buchungen");
                     }
-
                     Console.ReadLine();
                     break;
                 case 3:
@@ -135,7 +121,7 @@ class Program
         }
     }
 
-    private static bool TryParseBuchungsart(string? input, out Buchung.Buchungsart art)
+    private static bool TryParseBuchungsart(string? input, out Buchungsart art)
     {
         string normalized = input?.Trim().ToLowerInvariant() ?? "";
 
@@ -143,15 +129,43 @@ class Program
         {
             case "einnahme":
             case "ein":
-                art = Buchung.Buchungsart.Einnahme;
+                art = Buchungsart.Einnahme;
                 return true;
             case "ausgabe":
             case "aus":
-                art = Buchung.Buchungsart.Ausgabe;
+                art = Buchungsart.Ausgabe;
                 return true;
             default:
                 art = default;
                 return false;
         }
+    }
+
+    private static Buchung? CreateBuchung()
+    {
+        decimal betrag = ReadPositiveDecimal("Betrag eingeben:");
+        Console.Write("Buchungsart (Einnahme/Ausgabe): ");
+        string? artInput = Console.ReadLine();
+        if (!TryParseBuchungsart(artInput, out Buchungsart art))
+        {
+            Console.WriteLine("Ungültige Art - erwartet: Einnahme oder Ausgabe");
+            return null;
+        }
+
+        string kategorie = ReadRequired("Kategorie eingeben:");
+        string beschreibung = ReadRequired("Beschreibung eingeben: ");
+        return new Buchung(betrag, art, kategorie, beschreibung);
+    }
+
+    private static void ShowBookingSuccess(Buchung buchung, BankAccount bankAccount)
+    {
+        Console.WriteLine($"Buchung {buchung.Betrag:C} wurde erfasst");
+        Console.Write("Aktueller Kontostand: ");
+        bankAccount.PrintBalance();
+    }
+
+    private static void ShowInsufficientBalance()
+    {
+        Console.WriteLine("Auszahlung nicht möglich. Unzureichender Saldo!");
     }
 }
